@@ -123,11 +123,11 @@ flowchart LR
 
 ## Платформы
 
-| Платформа           | Статус                          |
-| ------------------- | ------------------------------- |
-| macOS Apple Silicon | ✅ проверено                    |
-| iOS (iPhone 15 Pro Max) | ✅ проверено                |
-| iPadOS              | beta / требуется проверка       |
+| Платформа               | Статус                              |
+| ----------------------- | ----------------------------------- |
+| macOS Apple Silicon     | ✅ проверено                        |
+| iOS (iPhone 15 Pro Max) | ✅ проверено                        |
+| iPadOS (iPad Pro 6th gen) | ✅ проверено                      |
 
 ---
 
@@ -181,7 +181,7 @@ Spontaneous Speech — сложный сценарий: разговорная �
 | macOS        | Apple Silicon                                         |
 | iOS / iPadOS | arm64 Apple devices                                   |
 | Audio        | WAV/PCM, приводится к 16 kHz mono                     |
-| RAM          | ~1.0–1.2 GB peak RSS; проверено на M1 Max и iPhone 15 Pro Max |
+| RAM          | ~1.0–1.2 GB peak RSS; проверено на M1 Max, iPhone 15 Pro Max и iPad Pro 6th gen |
 
 ---
 
@@ -204,7 +204,6 @@ Runtime содержит native audio loader. Поддержка дополни�
 
 * Long-form аудио обрабатывается чанками.
 * Word-level timestamps пока не реализованы.
-* iPadOS нужно отдельно проверять на целевых устройствах.
 * Android/backend/server runtime не является целью этого репозитория.
 
 ---
@@ -212,7 +211,7 @@ Runtime содержит native audio loader. Поддержка дополни�
 ## Roadmap
 
 * [x] Проверка на реальных iPhone устройствах (iPhone 15 Pro Max ✅).
-* [ ] Проверка на iPad.
+* [x] Проверка на iPad (iPad Pro 6th gen ✅).
 * [ ] Overlap-aware chunk merging для long-form аудио.
 * [ ] Timestamp-aware segmentation.
 * [ ] Word-level timestamps.
