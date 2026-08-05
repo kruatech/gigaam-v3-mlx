@@ -100,6 +100,18 @@ let result = try await recognizer.transcribe(
 print(result.text)
 ```
 
+### Пословные таймстемпы
+
+`GigaAMResult.words` содержит слова с временными границами. Таймстемпы строятся из трассы жадного RNNT-декодера: у каждого эмитированного токена известен индекс кадра энкодера (разрешение — один кадр, 40 мс: mel hop 10 мс × 4 subsampling). Начало слова — кадр первого токена, конец — кадр последнего + 1; пунктуация e2e-модели прикрепляется к предыдущему слову.
+
+```swift
+for word in result.words {
+    print(String(format: "[%6.2f – %6.2f] %@", word.start, word.end, word.text))
+}
+```
+
+Отдельного прохода выравнивания нет — тайминги считаются из тех же данных, что и текст, бесплатно по времени инференса.
+
 ---
 
 ## Архитектура runtime
@@ -203,7 +215,6 @@ Runtime содержит native audio loader. Поддержка дополни�
 ## Ограничения
 
 * Long-form аудио обрабатывается чанками.
-* Word-level timestamps пока не реализованы.
 * Android/backend/server runtime не является целью этого репозитория.
 
 ---
@@ -214,7 +225,7 @@ Runtime содержит native audio loader. Поддержка дополни�
 * [x] Проверка на iPad (iPad Pro 6th gen ✅).
 * [ ] Overlap-aware chunk merging для long-form аудио.
 * [ ] Timestamp-aware segmentation.
-* [ ] Word-level timestamps.
+* [x] Word-level timestamps.
 * [ ] Пример iOS-приложения.
 
 ---

@@ -6,6 +6,23 @@ public struct GigaAMProTranscription: Sendable {
     public let tokenIds: [Int]
     public let text: String
     public let encodedLength: Int
+    /// Words with start/end times derived from RNNT emission frame indices
+    /// (resolution = one encoder frame, see `GigaAMProModel.encoderFrameDuration`).
+    public let words: [GigaAMProWord]
+}
+
+/// A word with timestamps derived from the greedy decoder's emission trace:
+/// start = first token's encoder frame, end = last token's frame + 1.
+public struct GigaAMProWord: Sendable, Codable {
+    public let text: String
+    public let start: TimeInterval
+    public let end: TimeInterval
+
+    public init(text: String, start: TimeInterval, end: TimeInterval) {
+        self.text = text
+        self.start = start
+        self.end = end
+    }
 }
 
 public struct GigaAMProTranscriptionTiming: Sendable {
@@ -124,6 +141,11 @@ public final class GigaAMProModel: @unchecked Sendable {
 
         let tokenizerStart = Self.now()
         let text = try tokenizer.decode(tokenIds: greedy.tokens)
+        let words = Self.buildWords(
+            steps: greedy.steps,
+            piece: tokenizer.piece(forTokenId:),
+            frameDuration: encoderFrameDuration
+        )
         let tokenizerSec = Self.now() - tokenizerStart
 
         let totalSec = Self.now() - totalStart
@@ -132,7 +154,8 @@ public final class GigaAMProModel: @unchecked Sendable {
             transcription: GigaAMProTranscription(
                 tokenIds: greedy.tokens,
                 text: text,
-                encodedLength: encoderOutput.length
+                encodedLength: encoderOutput.length,
+                words: words
             ),
             timing: GigaAMProTranscriptionTiming(
                 arraySec: arraySec,
@@ -166,6 +189,72 @@ public final class GigaAMProModel: @unchecked Sendable {
             shape: featureInput.shape,
             length: featureInput.length
         )
+    }
+
+    /// Seconds per encoder output frame: mel hop (160 samples @ 16 kHz = 10 ms)
+    /// × 4 subsampling (two stride-2 convs in `GigaAMPreEncoder`).
+    public var encoderFrameDuration: TimeInterval {
+        Double(melProcessor.config.hopLength) / Double(bundle.manifest.sampleRate) * 4.0
+    }
+
+    /// Group the greedy decoder's non-blank emissions into words at sentencepiece
+    /// "▁" boundaries. Word start = first token's frame, end = last token's frame + 1.
+    ///
+    /// - `piece` maps a token id to its sentencepiece piece; `nil` means a control
+    ///   token (bos/eos/pad or out of range) and the step is skipped.
+    /// - `<unk>` becomes a standalone `⁇` word, matching how
+    ///   `SentencePieceTokenizer.decode` renders it space-separated in the text.
+    /// - Punctuation pieces (no `▁` prefix) attach to the preceding word, so the
+    ///   e2e models' punctuated output stays word-aligned.
+    static func buildWords(
+        steps: [RNNTGreedyStepTrace],
+        piece: (Int) -> String?,
+        frameDuration: TimeInterval
+    ) -> [GigaAMProWord] {
+        var words = [GigaAMProWord]()
+        var currentText = ""
+        var startFrame = 0
+        var endFrame = 0
+
+        func flush() {
+            let trimmed = currentText.trimmingCharacters(in: .whitespaces)
+            if !trimmed.isEmpty {
+                words.append(GigaAMProWord(
+                    text: trimmed,
+                    start: TimeInterval(startFrame) * frameDuration,
+                    end: TimeInterval(endFrame + 1) * frameDuration
+                ))
+            }
+            currentText = ""
+        }
+
+        for step in steps where !step.isBlank {
+            guard let text = piece(step.token) else { continue }
+
+            if text == "<unk>" {
+                flush()
+                currentText = "⁇"
+                startFrame = step.timeIndex
+                endFrame = step.timeIndex
+                flush()
+                continue
+            }
+
+            if text.hasPrefix("▁") {
+                flush()
+                currentText = String(text.dropFirst())
+                startFrame = step.timeIndex
+            } else if currentText.isEmpty {
+                currentText = text
+                startFrame = step.timeIndex
+            } else {
+                currentText += text
+            }
+            endFrame = step.timeIndex
+        }
+        flush()
+
+        return words
     }
 
     private static func now() -> TimeInterval {
