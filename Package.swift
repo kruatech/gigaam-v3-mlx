@@ -36,6 +36,11 @@ let package = Package(
             name: "GigaAMKitCLI",
             dependencies: ["GigaAMKit"],
             path: "Sources/GigaAMKitCLI"
+        ),
+        .testTarget(
+            name: "GigaAMKitTests",
+            dependencies: ["GigaAMKit"],
+            path: "Tests/GigaAMKitTests"
         )
     ]
 )

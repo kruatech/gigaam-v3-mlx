@@ -61,6 +61,7 @@ public final class GigaAMRecognizer: @unchecked Sendable {
         return GigaAMResult(
             text: transcription.text,
             segments: [],
+            words: transcription.words,
             duration: duration
         )
     }
@@ -102,6 +103,7 @@ public final class GigaAMRecognizer: @unchecked Sendable {
         return GigaAMResult(
             text: transcription.text,
             segments: [],
+            words: transcription.words,
             duration: duration
         )
     }

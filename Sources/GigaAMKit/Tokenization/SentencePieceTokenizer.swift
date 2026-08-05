@@ -52,6 +52,14 @@ public final class SentencePieceTokenizer: @unchecked Sendable {
         self.padId = vocab.padId
     }
 
+    /// Raw sentencepiece piece for a token id. Nil for control tokens (bos/eos/pad)
+    /// and out-of-range ids. `<unk>` is returned as-is.
+    public func piece(forTokenId tokenId: Int) -> String? {
+        guard tokenId >= 0 && tokenId < pieces.count else { return nil }
+        if tokenId == bosId || tokenId == eosId || tokenId == padId { return nil }
+        return pieces[tokenId]
+    }
+
     public func decode(tokenIds: [Int]) throws -> String {
         var text = ""
 
